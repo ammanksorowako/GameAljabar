@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Pertidaksamaan Aljabar</title>
+    <!-- Memuat Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat jsPDF untuk fungsionalitas Unduh PDF --><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Font kustom untuk tampilan yang lebih menarik */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 40px; /* Tambahkan padding agar footer tidak menutupi konten */
+        }
+        /* Sembunyikan view secara default */
+        .view {
+            display: none;
+        }
+        /* Tampilkan view yang aktif */
+        .view.active {
+            display: block;
+        }
+        /* Styling untuk input jawaban */
+        .answer-input {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .answer-input span {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1E3A8A; /* Dark Blue */
+        }
+        .answer-input select, .answer-input input {
+            font-size: 1.5rem;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            border: 2px solid #D1D5DB; /* Gray 300 */
+            text-align: center;
+        }
+        .answer-input input {
+            width: 100px;
+        }
+
+        /* Keyframes untuk animasi bounce */
+        @keyframes bounce-custom {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px); /* Adjust bounce height */
+            }
+        }
+
+        /* Terapkan animasi pada elemen */
+        .animate-bounce-custom {
+            animation: bounce-custom 2s infinite; /* 2s durasi, infinite loop */
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="max-w-3xl w-full bg-white rounded-xl shadow-2xl p-6 sm:p-10 transition-all duration-300">
+
+        <!-- 1. Halaman Selamat Datang (Input Data) --><div id="welcomeView" class="view active">
+            <h1 class="text-3xl font-bold text-center text-blue-800 mb-2">Selamat Datang!</h1>
+            <p class="text-center text-slate-600 mb-8">Game Edukasi Pertidaksamaan Aljabar Kelas 7</p>
+            <form id="welcomeForm" class="space-y-4">
+                <div>
+                    <label for="studentName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="studentName" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Masukkan nama Anda" required>
+                </div>
+                <div>
+                    <label for="studentClass" class="block text-sm font-medium text-slate-700 mb-1">Kelas</label>
+                    <input type="text" id="studentClass" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Contoh: 7 Creative" required>
+                </div>
+                <div>
+                    <label for="studentEmail" class="block text-sm font-medium text-slate-700 mb-1">Email (Opsional)</label>
+                    <input type="email" id="studentEmail" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="email@murid.com">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-5 rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-lg">
+                    Mulai Petualangan!
+                </button>
+            </form>
+        </div>
+
+        <!-- 2. Halaman Mulai Level (Instruksi) --><div id="levelStartView" class="view text-center">
+            <h2 class="text-4xl font-bold text-blue-800 mb-3" id="levelStartTitle">Level 1</h2>
+            <p class="text-xl text-slate-600 mb-6" id="levelStartInstruction">Instruksi untuk level ini.</p>
+            <button id="startLevelButton" class="bg-green-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-green-700 transition-colors duration-200 shadow-lg text-lg">
+                Mulai Level
+            </button>
+        </div>
+
+        <!-- 3. Halaman Game (Soal) --><div id="gameView" class="view">
+            <!-- Progress Bar --><div class="mb-4">
+                <div class="flex justify-between mb-1">
+                    <span class="text-base font-medium text-blue-700" id="progressLabel">Level 1 - Soal 1/5</span>
+                    <span class="text-sm font-medium text-blue-700" id="progressPercent">20%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full" style="width: 20%"></div>
+                </div>
+            </div>
+            
+            <!-- Konten Soal --><div class="bg-slate-100 p-6 rounded-lg text-center shadow-inner">
+                <p class="text-sm font-medium text-slate-500 mb-2" id="questionContext">Selesaikan pertidaksamaan berikut:</p>
+                <h3 class="text-4xl font-bold text-slate-800" id="questionText">x + 5 > 10</h3>
+            </div>
+
+            <!-- Input Jawaban --><form id="answerForm">
+                <div class="answer-input my-8">
+                    <span>x</span>
+                    <select id="userSign" class="border-2 border-slate-300 rounded-lg p-3 text-2xl font-bold focus:ring-blue-500 focus:border-blue-500">
+                        <option value=">">&gt;</option>
+                        <option value="<">&lt;</option>
+                        <option value="≥">≥</option>
+                        <option value="≤">≤</option>
+                    </select>
+                    <input type="number" id="userNum" step="any" class="border-2 border-slate-300 rounded-lg p-3 w-32 text-2xl font-bold text-center focus:ring-blue-500 focus:border-blue-500" required>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-5 rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-lg text-lg">
+                    Kirim Jawaban
+                </button>
+            </form>
+            <!-- Feedback Jawaban --><div id="feedback" class="mt-4 text-center h-6"></div>
+        </div>
+
+        <!-- 4. Halaman Transisi Antar Level --><div id="levelEndView" class="view text-center">
+            <h2 class="text-3xl font-bold text-green-600 mb-4">Selamat!</h2>
+            <p class="text-xl text-slate-600 mb-8" id="levelEndMessage">Anda telah menyelesaikan Level 1.</p>
+            <button id="nextLevelButton" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-lg text-lg">
+                Lanjut ke Level Berikutnya
+            </button>
+        </div>
+
+        <!-- 5. Halaman Review Akhir --><div id="finalReviewView" class="view">
+            <h1 class="text-3xl font-bold text-center text-blue-800 mb-4">Petualangan Selesai!</h1>
+            <p class="text-center text-slate-600 mb-2">Kerja bagus, <span id="reviewName" class="font-bold">Nama Murid</span>!</p>
+            <p class="text-center text-slate-600 mb-8">Berikut adalah ringkasan hasil pekerjaanmu.</p>
+            
+            <div class="bg-slate-100 p-4 sm:p-6 rounded-lg shadow-inner mb-6">
+                <h3 class="text-xl font-bold text-center mb-4">Skor Total</h3>
+                <div class="text-6xl font-bold text-center text-blue-800" id="finalScore">100</div>
+                <p class="text-center text-slate-600 mt-2" id="scoreMessage">Luar biasa!</p>
+            </div>
+
+            <h3 class="text-2xl font-semibold mb-4 text-slate-700">Detail Jawaban:</h3>
+            <div id="reviewDetails" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+                <!-- Detail review akan di-generate oleh JS --><!-- Contoh:
+                <div class="p-4 rounded-lg border border-red-300 bg-red-50">
+                    <p class="text-sm text-gray-500">Level 1, Soal 1: <span class="font-medium text-black">x + 5 > 10</span></p>
+                    <p class="text-red-700">Jawaban Anda: <span class="font-bold">x < 5</span> (Salah)</p>
+                    <p class="text-green-700">Jawaban Benar: <span class="font-bold">x > 5</span></p>
+                </div>
+                --></div>
+            
+            <button id="downloadPdfButton" class="w-full bg-green-600 text-white font-bold py-3 px-5 rounded-lg hover:bg-green-700 transition-colors duration-200 shadow-lg text-lg mt-8">
+                Unduh Hasil (PDF)
+            </button>
+        </div>
+
+    </div>
+
+    <!-- FLOATING IMAGE (Gambar Mengambang) --><img src="https://ik.imagekit.io/ammank94/Ammank/Abdul_Rahman-1-removebg-preview.png?updatedAt=1761664917168"
+         alt="Pengembang: Abdul Rahman, S.Pd., M.Pd."
+         class="fixed bottom-12 right-4 w-28 h-auto animate-bounce-custom z-40 lg:w-36">
+
+    <!-- FOOTER RUNNING TEXT --><footer class="fixed bottom-0 left-0 w-full bg-slate-900 text-white p-2 z-50 shadow-t-lg">
+        <marquee behavior="scroll" direction="left">
+            @2025 SMP YPS SINGKOLE. Mathematics Grade 7. Dikembangkan oleh Abdul Rahman, S.Pd., M.Pd.
+        </marquee>
+    </footer>
+
+    <script>
+        // --- DATA GAME (SOAL) ---
+        const questions = [
+          // Level 1: x + a < b
+          {
+            level: 1,
+            instruction: "Selesaikan pertidaksamaan linear satu variabel bentuk x + a < b.",
+            problems: [
+              { q: "x + 5 > 10", sign: ">", num: 5 }, // x > 5
+              { q: "x - 3 < 7", sign: "<", num: 10 }, // x < 10
+              { q: "8 ≤ x + 2", sign: "≥", num: 6 }, // 6 <= x  (atau x >= 6)
+              { q: "12 > x - 1", sign: "<", num: 13 }, // 13 > x (atau x < 13)
+              { q: "x + 9 ≥ 9", sign: "≥", num: 0 }  // x >= 0
+            ]
+          },
+          // Level 2: ax < b
+          {
+            level: 2,
+            instruction: "Selesaikan pertidaksamaan bentuk ax < b. Hati-hati dengan koefisien negatif!",
+            problems: [
+              { q: "2x < 14", sign: "<", num: 7 }, // x < 7
+              { q: "5x ≥ 20", sign: "≥", num: 4 }, // x >= 4
+              { q: "3x ≤ -9", sign: "≤", num: -3 }, // x <= -3
+              { q: " -4x > 12", sign: "<", num: -3 }, // x < -3 (tanda dibalik)
+              { q: "-2x ≤ -10", sign: "≥", num: 5 } // x >= 5 (tanda dibalik)
+            ]
+          },
+          // Level 3: ax + b < cx + d
+          {
+            level: 3,
+            instruction: "Selesaikan pertidaksamaan bentuk ax + b < cx + d. Kumpulkan variabel di satu sisi!",
+            problems: [
+              { q: "3x + 2 < 2x + 5", sign: "<", num: 3 }, // x < 3
+              { q: "5x - 1 > 3x + 7", sign: ">", num: 4 }, // 2x > 8 -> x > 4
+              { q: "2x + 8 ≤ 5x - 1", sign: "≥", num: 3 }, // 9 <= 3x -> 3 <= x
+              { q: "4x - 3 ≥ 6x + 5", sign: "≤", num: -4 }, // -8 >= 2x -> -4 >= x
+              { q: "x + 10 > 4x - 2", sign: "<", num: 4 } // 12 > 3x -> 4 > x
+            ]
+          },
+          // Level 4: Soal Cerita
+          {
+            level: 4,
+            instruction: "Baca soal cerita dan ubah jadi model matematika. Tentukan pertidaksamaan akhir untuk x!",
+            problems: [
+              { q: "Andi diberi x kelereng. Ditambah 5 kelereng miliknya, jumlahnya jadi lebih dari 12. Tentukan nilai x!", sign: ">", num: 7, model: "5 + x > 12" },
+              { q: "4 rombongan (x) siswa naik bus. Total penumpang tidak lebih dari 40. Tentukan x (jumlah per rombongan)!", sign: "≤", num: 10, model: "4x ≤ 40" },
+              { q: "Rina beli x buku (@15rb). Ia dapat diskon 5rb. Total bayar tidak lebih dari 70rb. Tentukan x!", sign: "≤", num: 5, model: "15000x - 5000 ≤ 70000" },
+              { q: "Sisa uang Budi (100rb - 20rb*x) > Sisa uang Adi (120rb - 25rb*x). Tentukan x!", sign: ">", num: 4, model: "100000 - 20000x > 120000 - 25000x" },
+              { q: "Budi butuh skor x di tes ke-5 agar rata-rata 5 tes (4 tes @ 72) ≥ 75. Tentukan x!", sign: "≥", num: 87, model: "((4*72)+x)/5 ≥ 75" }
+            ]
+          }
+        ];
+
+        // --- VARIABEL STATUS GAME ---
+        let currentUser = {
+            name: "",
+            class: "",
+            email: ""
+        };
+        let currentLevelIndex = 0;
+        let currentQuestionIndex = 0;
+        let userAnswers = []; // { level, q, model, userAnswer, correctAnswer, isCorrect }
+
+        // --- REFERENSI ELEMEN DOM ---
+        const views = document.querySelectorAll(".view");
+        const welcomeForm = document.getElementById("welcomeForm");
+        const levelStartView = document.getElementById("levelStartView");
+        const levelStartTitle = document.getElementById("levelStartTitle");
+        const levelStartInstruction = document.getElementById("levelStartInstruction");
+        const startLevelButton = document.getElementById("startLevelButton");
+        const gameView = document.getElementById("gameView");
+        const progressLabel = document.getElementById("progressLabel");
+        const progressPercent = document.getElementById("progressPercent");
+        const progressBar = document.getElementById("progressBar");
+        const questionContext = document.getElementById("questionContext");
+        const questionText = document.getElementById("questionText");
+        const answerForm = document.getElementById("answerForm");
+        const userSign = document.getElementById("userSign");
+        const userNum = document.getElementById("userNum");
+        const feedback = document.getElementById("feedback");
+        const levelEndView = document.getElementById("levelEndView");
+        const levelEndMessage = document.getElementById("levelEndMessage");
+        const nextLevelButton = document.getElementById("nextLevelButton");
+        const finalReviewView = document.getElementById("finalReviewView");
+        const reviewName = document.getElementById("reviewName");
+        const finalScore = document.getElementById("finalScore");
+        const scoreMessage = document.getElementById("scoreMessage");
+        const reviewDetails = document.getElementById("reviewDetails");
+        const downloadPdfButton = document.getElementById("downloadPdfButton");
+
+        // --- FUNGSI UTAMA NAVIGASI ---
+        function showView(viewId) {
+            views.forEach(view => {
+                view.classList.remove('active');
+            });
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        // --- ALUR GAME ---
+
+        // 1. Mulai (dari Welcome Form)
+        welcomeForm.addEventListener("submit", function(e) {
+            e.preventDefault();
+            currentUser.name = document.getElementById("studentName").value;
+            currentUser.class = document.getElementById("studentClass").value;
+            currentUser.email = document.getElementById("studentEmail").value;
+            
+            userAnswers = []; // Reset riwayat jawaban
+            showLevelStart(0);
+        });
+
+        // 2. Tampilkan Halaman Mulai Level
+        function showLevelStart(levelIndex) {
+            currentLevelIndex = levelIndex;
+            const levelData = questions[levelIndex];
+            
+            levelStartTitle.textContent = `Level ${levelData.level}`;
+            levelStartInstruction.textContent = levelData.instruction;
+            
+            showView("levelStartView");
+        }
+
+        // 3. Tombol "Mulai Level"
+        startLevelButton.addEventListener("click", function() {
+            currentQuestionIndex = 0;
+            showQuestion();
+            showView("gameView");
+        });
+
+        // 4. Tampilkan Pertanyaan
+        function showQuestion() {
+            const levelData = questions[currentLevelIndex];
+            const problem = levelData.problems[currentQuestionIndex];
+
+            // Update Progress Bar
+            const progress = ((currentQuestionIndex + 1) / levelData.problems.length) * 100;
+            progressLabel.textContent = `Level ${levelData.level} - Soal ${currentQuestionIndex + 1}/${levelData.problems.length}`;
+            progressPercent.textContent = `${Math.round(progress)}%`;
+            progressBar.style.width = `${progress}%`;
+
+            // Update Teks Soal
+            if (levelData.level === 4) {
+                // Soal cerita
+                questionContext.textContent = "Soal Cerita:";
+                questionText.textContent = problem.q;
+            } else {
+                // Soal biasa
+                questionContext.textContent = "Selesaikan pertidaksamaan berikut:";
+                questionText.textContent = problem.q;
+            }
+
+            // Reset input form
+            userSign.value = ">";
+            userNum.value = "";
+            feedback.textContent = "";
+        }
+
+        // 5. Kirim Jawaban
+        answerForm.addEventListener("submit", function(e) {
+            e.preventDefault();
+            
+            const levelData = questions[currentLevelIndex];
+            const problem = levelData.problems[currentQuestionIndex];
+            
+            // Ambil jawaban user
+            const uSign = userSign.value;
+            const uNum = parseFloat(userNum.value);
+            
+            // Cek jawaban
+            const isCorrect = (uSign === problem.sign && uNum === problem.num);
+
+            // Simpan riwayat jawaban
+            userAnswers.push({
+                level: levelData.level,
+                q: problem.q,
+                model: problem.model || null,
+                userAnswer: `x ${uSign} ${uNum}`,
+                correctAnswer: `x ${problem.sign} ${problem.num}`,
+                isCorrect: isCorrect
+            });
+
+            // Beri feedback visual
+            if (isCorrect) {
+                feedback.textContent = "Benar! Lanjut ke soal berikutnya.";
+                feedback.className = "mt-4 text-center h-6 text-green-600 font-medium";
+            } else {
+                feedback.textContent = `Kurang tepat. Jawaban benar: x ${problem.sign} ${problem.num}`;
+                feedback.className = "mt-4 text-center h-6 text-red-600 font-medium";
+            }
+
+            // Tunda sebelum ke soal berikutnya
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < levelData.problems.length) {
+                    // Masih ada soal di level ini
+                    showQuestion();
+                } else {
+                    // Level selesai
+                    if (currentLevelIndex < questions.length - 1) {
+                        // Masih ada level berikutnya
+                        levelEndMessage.textContent = `Anda telah menyelesaikan Level ${levelData.level}.`;
+                        showView("levelEndView");
+                    } else {
+                        // Semua level selesai
+                        showFinalReview();
+                    }
+                }
+            }, isCorrect ? 1000 : 2000); // Tunda lebih lama jika salah
+        });
+
+        // 6. Tombol "Lanjut Level"
+        nextLevelButton.addEventListener("click", function() {
+            showLevelStart(currentLevelIndex + 1);
+        });
+
+        // 7. Tampilkan Review Akhir
+        function showFinalReview() {
+            reviewName.textContent = currentUser.name;
+            reviewDetails.innerHTML = ""; // Kosongkan detail
+            
+            let correctCount = 0;
+            
+            userAnswers.forEach((ans, index) => {
+                if (ans.isCorrect) correctCount++;
+                
+                const bgColor = ans.isCorrect ? "bg-green-50 border-green-300" : "bg-red-50 border-red-300";
+                const textColor = ans.isCorrect ? "text-green-700" : "text-red-700";
+                
+                let qText = ans.q;
+                if (ans.model) {
+                    qText = `${ans.q} (Model: ${ans.model})`;
+                }
+
+                const resultHtml = `
+                    <div class="p-4 rounded-lg border ${bgColor}">
+                        <p class="text-sm text-gray-500">Level ${ans.level}, Soal ${ (index % 5) + 1}: <span class="font-medium text-black">${qText}</span></p>
+                        <p class="${textColor}">Jawaban Anda: <span class="font-bold">${ans.userAnswer}</span> ${ans.isCorrect ? "(Benar)" : "(Salah)"}</p>
+                        ${!ans.isCorrect ? `<p class="text-green-700">Jawaban Benar: <span class="font-bold">${ans.correctAnswer}</span></p>` : ""}
+                    </div>
+                `;
+                reviewDetails.innerHTML += resultHtml;
+            });
+
+            // Hitung Skor
+            const totalQuestions = userAnswers.length;
+            const score = Math.round((correctCount / totalQuestions) * 100);
+            finalScore.textContent = score;
+
+            if (score === 100) {
+                scoreMessage.textContent = "Luar biasa! Sempurna!";
+            } else if (score >= 80) {
+                scoreMessage.textContent = "Kerja bagus! Sedikit lagi sempurna.";
+            } else if (score >= 60) {
+                scoreMessage.textContent = "Cukup bagus! Terus berlatih ya.";
+            } else {
+                scoreMessage.textContent = "Jangan menyerah! Coba lagi dan pelajari kesalahannya.";
+            }
+            
+            showView("finalReviewView");
+        }
+
+        // 8. Tombol Unduh PDF
+        downloadPdfButton.addEventListener("click", function() {
+            // Pastikan jsPDF sudah dimuat
+            if (window.jspdf) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                let y = 15; // Posisi y awal
+                
+                doc.setFontSize(18);
+                doc.setFont(undefined, 'bold');
+                doc.text("Hasil Review Game Pertidaksamaan", 105, y, { align: "center" });
+                y += 10;
+                
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Nama: ${currentUser.name}`, 15, y);
+                y += 7;
+                doc.text(`Kelas: ${currentUser.class}`, 15, y);
+                y += 10;
+                
+                doc.setFontSize(16);
+                doc.setFont(undefined, 'bold');
+                doc.text(`Skor Akhir: ${finalScore.textContent}`, 15, y);
+                y += 10;
+
+                doc.setFontSize(10);
+                
+                userAnswers.forEach((ans, index) => {
+                    // Cek jika halaman perlu ditambah
+                    if (y > 280) {
+                        doc.addPage();
+                        y = 15;
+                    }
+
+                    doc.setFont(undefined, 'bold');
+                    doc.text(`Level ${ans.level} - Soal ${(index % 5) + 1}: ${ans.q}`, 15, y);
+                    y += 5;
+                    
+                    doc.setFont(undefined, 'normal');
+                    if(ans.model) {
+                         doc.text(`Model: ${ans.model}`, 15, y);
+                         y += 5;
+                    }
+                    
+                    doc.text(`Jawaban Anda: ${ans.userAnswer}`, 15, y);
+                    doc.text(`Jawaban Benar: ${ans.correctAnswer}`, 100, y);
+                    y += 5;
+                    
+                    if(ans.isCorrect) {
+                        doc.setTextColor(0, 128, 0); // Hijau
+                        doc.text("Status: BENAR", 15, y);
+                    } else {
+                        doc.setTextColor(255, 0, 0); // Merah
+                        doc.text("Status: SALAH", 15, y);
+                    }
+                    doc.setTextColor(0, 0, 0); // Reset ke hitam
+                    
+                    y += 8; // Jarak antar soal
+                });
+
+                doc.save(`Hasil Belajar - ${currentUser.name}.pdf`);
+                
+            } else {
+                // Jika jsPDF gagal dimuat
+                alert("Gagal memuat modul PDF. Silakan coba muat ulang halaman.");
+            }
+        });
+
+        // Inisialisasi: Tampilkan view pertama
+        showView("welcomeView");
+
+    </script>
+</body>
+</html>
+
